@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "StockPilot — تدبير مخزون المركب التربوي الأمين",
+  "short_name": "StockPilot",
+  "description": "النظام الذكي لتدبير مخزون المركب التربوي الأمين بالعيون — مواد، طلبات، موريدون، ميزانية وتقارير. | Gestion intelligente des stocks du Complexe Éducatif Al Amine — Laâyoune. إعداد: GOUGLOU LAHCEN.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#16a34a",
+  "categories": ["education", "productivity", "business"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "تنبيهات النواقص", "short_name": "النواقص", "url": "/?tab=alerts" },
+    { "name": "المساعد الذكي", "short_name": "المساعد", "url": "/?tab=assistant" },
+    { "name": "طلب جديد", "short_name": "طلب", "url": "/?tab=orders" }
+  ]
+}

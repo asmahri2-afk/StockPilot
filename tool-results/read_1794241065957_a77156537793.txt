@@ -1,0 +1,679 @@
+     1→"use client";
+     2→
+     3→import { createContext, useContext, useEffect, useMemo, useState } from "react";
+     4→
+     5→export type Lang = "ar" | "fr";
+     6→
+     7→/* ────────────────────────────────────────────────────────────────
+     8→   French dictionary — keys are the original Arabic UI strings.
+     9→   When lang = "ar" the key itself is displayed (byte-identical UI);
+    10→   when lang = "fr" the mapped value is displayed. {0},{1}… are
+    11→   interpolation placeholders.
+    12→   ──────────────────────────────────────────────────────────────── */
+    13→const FR: Record<string, string> = {
+    14→  // Brand / shell
+    15→  "النظام الذكي لتدبير مخزون مجمع مدارس الأماني": "Gestion intelligente des stocks du Complexe Éducatif Al Amine",
+    16→  "النظام الذكي لتدبير مخزون المركب التربوي الأمين": "Gestion intelligente des stocks du Complexe Éducatif Al Amine",
+    17→  "المركب التربوي الأمين — العيون": "Complexe Éducatif Al Amine — Laâyoune",
+    18→  "مجمع مدارس الأماني — العيون": "Complexe Éducatif Al Amine — Laâyoune",
+    19→  "النسخة التعليمية 2026": "Édition scolaire 2026",
+    20→  "تثبيت التطبيق": "Installer l'application",
+    21→  "تحديث البيانات": "Actualiser les données",
+    22→  "فتح القائمة": "Ouvrir le menu",
+    23→  "التنقل الرئيسي": "Navigation principale",
+    24→  "قائمة التنقل": "Menu de navigation",
+    25→  "StockPilot v2.0 — النظام الذكي لتدبير مخزون المركب التربوي الأمين بالعيون © 2026": "StockPilot v2.0 — Gestion intelligente des stocks du Complexe Éducatif Al Amine — Laâyoune © 2026",
+    26→
+    27→  // Nav
+    28→  "لوحة القيادة": "Tableau de bord",
+    29→  "تنبيهات النواقص": "Alertes de stock",
+    30→  "المواد": "Articles",
+    31→  "الطلبات": "Demandes",
+    32→  "حركة المخزون": "Mouvements de stock",
+    33→  "الموردون": "Fournisseurs",
+    34→  "أوامر الشراء": "Bons de commande",
+    35→  "الميزانية": "Budget",
+    36→  "التقارير": "Rapports",
+    37→  "سجل التدقيق": "Journal d'audit",
+    38→  "المساعد الذكي": "Assistant intelligent",
+    39→  "المستخدمون": "Utilisateurs",
+    40→
+    41→  // Common
+    42→  "إلغاء": "Annuler",
+    43→  "حفظ": "Enregistrer",
+    44→  "جارٍ الحفظ…": "Enregistrement…",
+    45→  "جارٍ التحميل…": "Chargement…",
+    46→  "جارٍ التسجيل…": "Enregistrement…",
+    47→  "الرقم": "N°",
+    48→  "إعادة المحاولة": "Réessayer",
+    49→  "خطأ": "Erreur",
+    50→  "تنبيه": "Attention",
+    51→  "تصدير CSV": "Exporter CSV",
+    52→  "طباعة / PDF": "Imprimer / PDF",
+    53→  "طباعة / حفظ PDF": "Imprimer / Enregistrer en PDF",
+    54→  "إجراءات": "Actions",
+    55→  "التاريخ": "Date",
+    56→  "الحالة": "Statut",
+    57→  "القسم": "Département",
+    58→  "الكمية": "Quantité",
+    59→  "الكمية *": "Quantité *",
+    60→  "المادة": "Article",
+    61→  "المادة *": "Article *",
+    62→  "النوع": "Type",
+    63→  "السبب": "Motif",
+    64→  "المستخدم": "Utilisateur",
+    65→  "المورد": "Fournisseur",
+    66→  "المورد *": "Fournisseur *",
+    67→  "المجموع": "Total",
+    68→  "ملاحظات": "Remarques",
+    69→  "الكل": "Tous",
+    70→  "دخول": "Entrée",
+    71→  "إخراج": "Sortie",
+    72→  "نافد": "Épuisé",
+    73→  "منخفض": "Bas",
+    74→  "متوفرة": "Disponible",
+    75→  "منخفضة": "Bas",
+    76→  "نافدة": "Épuisé",
+    77→  "عاجل": "Urgent",
+    78→  "عادية": "Normale",
+    79→  "عاجل 🔴": "Urgent 🔴",
+    80→  "الاسم": "Nom",
+    81→  "الهاتف": "Téléphone",
+    82→  "المدينة": "Ville",
+    83→
+    84→  // Dashboard
+    85→  "مجمع مدارس الأماني — العيون · {0}": "Complexe Éducatif Al Amine — Laâyoune · {0}",
+    86→  "المركب التربوي الأمين — العيون · {0}": "Complexe Éducatif Al Amine — Laâyoune · {0}",
+    87→  "تصدير المواد CSV": "Exporter les articles (CSV)",
+    88→  "كيف أثبّت التطبيق؟": "Comment installer l'application ?",
+    89→  "المواد المسجلة": "Articles enregistrés",
+    90→  "{0} مورد": "{0} fournisseurs",
+    91→  "الوحدات المخزنة": "Unités en stock",
+    92→  "وحدة إجمالاً": "unités au total",
+    93→  "قيمة المخزون": "Valeur du stock",
+    94→  "بالثمن الوحدوي": "au prix unitaire",
+    95→  "مشتريات الشهر": "Achats du mois",
+    96→  "{0}٪ مقارنة بالشهر الماضي": "{0} % par rapport au mois dernier",
+    97→  "استهلاك الميزانية": "Consommation du budget",
+    98→  "{0} من {1}": "{0} sur {1}",
+    99→  "طلبات معلقة": "Demandes en attente",
+   100→  "{0} أمر شراء مرسل": "{0} bon(s) de commande envoyé(s)",
+   101→  "نواقص المخزون": "Ruptures de stock",
+   102→  "{0} نافد تماماً": "{0} totalement épuisé(s)",
+   103→  "مورد نشط": "fournisseur actif",
+   104→  "{0} مورد نشط": "{0} fournisseurs actifs",
+   105→  "قيمة المخزون حسب الفئة": "Valeur du stock par catégorie",
+   106→  "الميزانية حسب القسم": "Budget par département",
+   107→  "الإجمالي: {0} مستهلكة من {1} ({2})": "Total : {0} consommés sur {1} ({2})",
+   108→  "تنبيهات المخزون": "Alertes de stock",
+   109→  "لا توجد نواقص — المخزون في وضعية جيدة ✅": "Aucune pénurie — le stock est en bonne posture ✅",
+   110→  "{0} · الحد الأدنى {1} {2}": "{0} · seuil minimal {1} {2}",
+   111→  "الحد الأدنى {0} {1}": "seuil minimal {0} {1}",
+   112→  "منخفض: {0} {1}": "Bas : {0} {1}",
+   113→  "الأكثر استهلاكاً هذا الشهر": "Les plus consommés ce mois",
+   114→  "لا توجد حركات صرف هذا الشهر بعد.": "Aucune sortie enregistrée ce mois-ci.",
+   115→  "أحدث حركات المخزون": "Derniers mouvements de stock",
+   116→  "أحدث الطلبات": "Dernières demandes",
+   117→  "الرمز": "Code",
+   118→  "القيمة": "Valeur",
+   119→  "{0} درهم": "{0} DH",
+   120→
+   121→  // Materials
+   122→  "إدارة المواد": "Gestion des articles",
+   123→  "{0} مادة · {1} وحدة · قيمة {2}": "{0} article(s) · {1} unité(s) · valeur {2}",
+   124→  "مادة جديدة": "Nouvel article",
+   125→  "ابحث بالاسم أو الرمز أو الموقع…": "Rechercher par nom, code ou emplacement…",
+   126→  "الفئة": "Catégorie",
+   127→  "كل الفئات": "Toutes les catégories",
+   128→  "كل الحالات": "Tous les statuts",
+   129→  "لا توجد نتائج مطابقة": "Aucun résultat correspondant",
+   130→  "الحد الأدنى": "Seuil min.",
+   131→  "الثمن": "Prix",
+   132→  "تعديل: {0}": "Modifier : {0}",
+   133→  "تعديل {0}": "Modifier {0}",
+   134→  "حذف {0}": "Supprimer {0}",
+   135→  "اسم المادة *": "Nom de l'article *",
+   136→  "مثال: ورق طباعة A4": "Ex. : Papier A4",
+   137→  "الوحدة": "Unité",
+   138→  "الثمن الوحدوي (درهم)": "Prix unitaire (DH)",
+   139→  "الموقع بالمخزن": "Emplacement au magasin",
+   140→  "مثال: A1": "Ex. : A1",
+   141→  "اختر المورد": "Choisir un fournisseur",
+   142→  "بدون مورد": "Sans fournisseur",
+   143→  "حذف المادة؟": "Supprimer l'article ?",
+   144→  "سيتم حذف «{0}» نهائياً. لا يمكن الحذف إذا كانت مرتبطة بحركات أو طلبات.": "« {0} » sera définitivement supprimé. La suppression est impossible s'il est lié à des mouvements ou des demandes.",
+   145→  "تأكيد الحذف": "Confirmer la suppression",
+   146→  "تم التعديل ✅": "Modifié ✅",
+   147→  "تحديث بيانات: {0}": "Mise à jour : {0}",
+   148→  "تمت الإضافة ✅": "Ajouté ✅",
+   149→  "إضافة المادة: {0}": "Article ajouté : {0}",
+   150→  "تم الحذف 🗑️": "Supprimé 🗑️",
+   151→  "تعذّر الحذف": "Échec de la suppression",
+   152→  "اسم المادة مطلوب": "Le nom de l'article est requis",
+   153→  "صورة المنتوج": "Photo de l'article",
+   154→  "تغيير الصورة": "Changer la photo",
+   155→  "إضافة صورة": "Ajouter une photo",
+   156→  "إزالة الصورة": "Supprimer la photo",
+   157→  "تُضغط الصورة تلقائياً (256px) — jpg، png، webp": "L'image est compressée automatiquement (256 px) — jpg, png, webp",
+   158→  "اختر ملف صورة صالحاً": "Choisissez un fichier image valide",
+   159→  "تعذّر قراءة الصورة": "Impossible de lire l'image",
+   160→
+   161→  // Orders
+   162→  "الطلبات الداخلية": "Demandes internes",
+   163→  "طلبات التجهيز من الأقسام — الموافقة، الرفض، والتسليم مع خصم المخزون تلقائياً.": "Demandes de fourniture des départements — approbation, refus et livraison avec déstockage automatique.",
+   164→  "طلب جديد": "Nouvelle demande",
+   165→  "معلقة": "En attente",
+   166→  "موافق عليها": "Approuvées",
+   167→  "مسلَّمة": "Livrées",
+   168→  "مرفوضة": "Refusées",
+   169→  "لا توجد طلبات في هذه الحالة": "Aucune demande dans ce statut",
+   170→  "موافقة": "Approuver",
+   171→  "رفض": "Refuser",
+   172→  "حذف الطلب {0}": "Supprimer la demande {0}",
+   173→  "تسليم وخصم المخزون": "Livrer et déstocker",
+   174→  "{0}: متوفر {1} {2}": "{0} : dispo {1} {2}",
+   175→  "متوفر {0} {1}": "dispo {0} {1}",
+   176→  "⚠️ المتوفر {0}": "⚠️ Disponible : {0}",
+   177→  "طلب تجهيز جديد": "Nouvelle demande de fourniture",
+   178→  "القسم *": "Département *",
+   179→  "مقدم الطلب *": "Demandeur *",
+   180→  "الاسم الكامل": "Nom complet",
+   181→  "الأولوية": "Priorité",
+   182→  "المواد المطلوبة": "Articles demandés",
+   183→  "اختر المادة": "Choisir un article",
+   184→  "{0} — متوفر {1} {2}": "{0} — dispo {1} {2}",
+   185→  "إزالة السطر": "Supprimer la ligne",
+   186→  "إضافة مادة": "Ajouter un article",
+   187→  "سبب الطلب أو تفاصيل إضافية…": "Motif de la demande ou détails supplémentaires…",
+   188→  "إرسال الطلب": "Envoyer la demande",
+   189→  "اسم مقدم الطلب مطلوب": "Le nom du demandeur est requis",
+   190→  "أضف مادة واحدة على الأقل مع كمية صحيحة": "Ajoutez au moins un article avec une quantité valide",
+   191→  "تم إنشاء الطلب ✅": "Demande créée ✅",
+   192→  "الطلب الآن في انتظار الموافقة": "La demande est en attente d'approbation",
+   193→  "تمت الموافقة ✅": "Approuvée ✅",
+   194→  "تم رفض الطلب": "Demande refusée",
+   195→  "تم التسليم وخصم المخزون 📦": "Livrée et déstockée 📦",
+   196→  "تم التحديث": "Mis à jour",
+   197→  "الطلب {0}": "Demande {0}",
+   198→  "تم تسليم المنتوج ✅": "Article livré ✅",
+   199→  "اكتمل تسليم الطلب {0} 🎉": "Livraison de la demande {0} terminée 🎉",
+   200→  "{0}: {1} — تم تسليم {2} من {3}": "{0} : {1} — {2} sur {3} livrés",
+   201→  "تم تسليم {0} من {1}": "{0} sur {1} livrés",
+   202→  "تسليم هذه المادة وخصمها من المخزون": "Livrer cet article et le déstocker",
+   203→  "تسليم": "Livrer",
+   204→  "تم التسليم": "Livré",
+   205→  "تسليم المواد المتبقية": "Livrer les articles restants",
+   206→  "تسليم كل المواد المتبقية في الطلب دفعة واحدة": "Livrer tous les articles restants de la demande en une fois",
+   207→  "عداد التسليم لكل سلك": "Compteur de livraison par cycle",
+   208→  "المدة من إنشاء الطلب حتى تسليمه — عداد حي للطلبات قيد المعالجة.": "Délai entre la création de la demande et sa livraison — compteur en direct pour les demandes en cours.",
+   209→  "متوسط التسليم": "Délai moyen",
+   210→  "{0} مسلَّمة": "{0} livrée(s)",
+   211→  "{0} قيد المعالجة": "{0} en cours",
+   212→  "قيد المعالجة منذ": "En cours depuis",
+   213→  "تم التسليم خلال": "Livrée en",
+   214→  "كل الأسلاك": "Tous les cycles",
+   215→  "سُلِّم بتاريخ {0}": "Livrée le {0}",
+   216→
+   217→  // Movements
+   218→  "إدخال وإخراج البضائع — يُحدَّث المخزون وينشأ سجل التدقيق تلقائياً.": "Entrées et sorties de marchandises — le stock et le journal d'audit sont mis à jour automatiquement.",
+   219→  "حركة جديدة": "Nouveau mouvement",
+   220→  "لا توجد حركات مسجلة": "Aucun mouvement enregistré",
+   221→  "تسجيل حركة مخزون": "Enregistrer un mouvement",
+   222→  "نوع الحركة": "Type de mouvement",
+   223→  "🟢 دخول (توريد / إرجاع)": "🟢 Entrée (approvisionnement / retour)",
+   224→  "🔴 إخراج (صرف)": "🔴 Sortie (consommation)",
+   225→  "القسم (اختياري)": "Département (optionnel)",
+   226→  "بدون قسم": "Sans département",
+   227→  "السبب / المرجع": "Motif / référence",
+   228→  "مثال: صرف على قسم الابتدائي": "Ex. : Sortie pour le primaire",
+   229→  "تسجيل الحركة": "Enregistrer",
+   230→  "أدخل كمية صحيحة": "Saisissez une quantité valide",
+   231→  "تم إدخال البضاعة 🟢": "Marchandise entrée 🟢",
+   232→  "تم إخراج البضاعة 🔴": "Marchandise sortie 🔴",
+   233→  "وسيُحدَّث المخزون فوراً": "Le stock est mis à jour immédiatement",
+   234→
+   235→  // Suppliers
+   236→  "{0} مورد مسجل": "{0} fournisseur(s) enregistré(s)",
+   237→  "مورد جديد": "Nouveau fournisseur",
+   238→  "لا يوجد موردون بعد": "Aucun fournisseur pour le moment",
+   239→  "{0} مادة · {1} أمر شراء": "{0} article(s) · {1} bon(s) de commande",
+   240→  "اسم المورد *": "Nom du fournisseur *",
+   241→  "الشخص المسؤول": "Personne de contact",
+   242→  "البريد الإلكتروني": "E-mail",
+   243→  "حذف المورد؟": "Supprimer le fournisseur ?",
+   244→  "سيتم حذف «{0}». لا يمكن الحذف إذا كان مرتبطاً بمواد أو أوامر شراء.": "« {0} » sera supprimé. Suppression impossible s'il est lié à des articles ou des bons de commande.",
+   245→  "اسم المورد مطلوب": "Le nom du fournisseur est requis",
+   246→
+   247→  // Purchase orders
+   248→  "توجيه الطلبات للموردين — عند الاستلام تُضاف الكميات للمخزون تلقائياً.": "Commandes vers les fournisseurs — à la réception, les quantités sont ajoutées au stock automatiquement.",
+   249→  "أمر شراء جديد": "Nouveau bon de commande",
+   250→  // فاتورة أمر الشراء — إرفاق/تحميل/تحيين
+   251→  "الفاتورة": "Facture",
+   252→  "فاتورة أمر الشراء {0}": "Facture du bon de commande {0}",
+   253→  "إرفاق": "Joindre",
+   254→  "إرفاق فاتورة": "Joindre une facture",
+   255→  "تحميل الفاتورة": "Télécharger la facture",
+   256→  "تحيين الفاتورة": "Mettre à jour la facture",
+   257→  "حذف الفاتورة": "Supprimer la facture",
+   258→  "لا توجد فاتورة مرفقة بهذا الأمر": "Aucune facture jointe à ce bon de commande",
+   259→  "فاتورة الشراء (اختياري)": "Facture d'achat (optionnel)",
+   260→  "أرفق الفاتورة أثناء الشراء — PDF أو صورة": "Joindre la facture lors de l'achat — PDF ou image",
+   261→  "تم إرفاق الفاتورة ✅": "Facture jointe ✅",
+   262→  "تم تحيين الفاتورة ✅": "Facture mise à jour ✅",
+   263→  "تم حذف الفاتورة 🗑️": "Facture supprimée 🗑️",
+   264→  "الفاتورة مرفقة ✓": "Facture jointe ✓",
+   265→  "فشل إرفاق الفاتورة": "Échec de la jointure de la facture",
+   266→  "تم إنشاء أمر الشراء لكن فشل إرفاق الفاتورة": "Bon créé mais échec de la jointure de la facture",
+   267→  "الملفات المسموحة: PDF أو صورة — الحد 8 ميغابايت": "Formats acceptés : PDF ou image — limite 8 Mo",
+   268→  "الملف كبير جداً (الحد 8 ميغابايت)": "Fichier trop volumineux (limite 8 Mo)",
+   269→  "نوع الملف غير مدعوم": "Type de fichier non pris en charge",
+   270→  "ملف الفاتورة": "Fichier de la facture",
+   271→  "الحجم": "Taille",
+   272→  "تاريخ الإرفاق": "Date de jointure",
+   273→  "ملف PDF": "Fichier PDF",
+   274→  "مُرسَلة": "Envoyés",
+   275→  "مُستلَمة": "Reçus",
+   276→  "مسودات": "Brouillons",
+   277→  "ملغاة": "Annulés",
+   278→  "لا توجد أوامر شراء في هذه الحالة": "Aucun bon de commande dans ce statut",
+   279→  "التسليم المتوقع": "Livraison prévue",
+   280→  "استلام": "Réceptionner",
+   281→  "إرسال": "Envoyer",
+   282→  "تاريخ التسليم المتوقع": "Date de livraison prévue",
+   283→  "إضافة سطر": "Ajouter une ligne",
+   284→  "المجموع: {0}": "Total : {0}",
+   285→  "الحالة عند الإنشاء": "Statut à la création",
+   286→  "إرسال مباشرة للمورد": "Envoyer directement au fournisseur",
+   287→  "حفظ كمسودة": "Enregistrer comme brouillon",
+   288→  "اختياري": "facultatif",
+   289→  "حفظ أمر الشراء": "Enregistrer le bon",
+   290→  "أضف مادة واحدة على الأقل": "Ajoutez au moins un article",
+   291→  "تم إنشاء أمر الشراء ✅": "Bon de commande créé ✅",
+   292→  "تم الاستلام — أُضيفت الكميات للمخزون 🟢": "Réceptionné — quantités ajoutées au stock 🟢",
+   293→  "أمر الشراء {0}": "Bon de commande {0}",
+   294→
+   295→  // Budget
+   296→  "تتبع الاعتمادات المخصصة واستهلاكها حسب الأقسام.": "Suivi des crédits alloués et de leur consommation par département.",
+   297→  "إجمالي المخصص": "Total alloué",
+   298→  "إجمالي المستهلك": "Total consommé",
+   299→  "نسبة الاستهلاك": "Taux de consommation",
+   300→  "المستهلك: {0}": "Consommé : {0}",
+   301→  "من {0}": "sur {0}",
+   302→  "المتبقي: {0}": "Restant : {0}",
+   303→  "تعديل ميزانية: {0}": "Modifier le budget : {0}",
+   304→  "تعديل ميزانية {0}": "Modifier le budget {0}",
+   305→  "المخصص السنوي (درهم)": "Crédit annuel (DH)",
+   306→  "المستهلك (درهم)": "Consommé (DH)",
+   307→  "أدخل قيماً رقمية موجبة": "Saisissez des valeurs numériques positives",
+   308→  "تم تحديث الميزانية ✅": "Budget mis à jour ✅",
+   309→
+   310→  // Reports
+   311→  "تقرير الحصيلة الشهرية للمخزون والاستهلاك — قابل للطباعة والتصدير.": "Bilan mensuel du stock et de la consommation — imprimable et exportable.",
+   312→  "المواد والمخزون": "Articles et stock",
+   313→  "حركات المخزون": "Mouvements de stock",
+   314→  "تقرير تدبير المخزون — {0}": "Rapport de gestion du stock — {0}",
+   315→  "عدد المواد": "Nombre d'articles",
+   316→  "الوحدات": "Unités",
+   317→  "الحصة": "Part",
+   318→  "أكثر 10 مواد استهلاكاً هذا الشهر (بالقيمة)": "Top 10 des articles les plus consommés ce mois (en valeur)",
+   319→  "لا توجد بيانات استهلاك هذا الشهر": "Aucune donnée de consommation ce mois-ci",
+   320→  "قيمة الاستهلاك": "Valeur consommée",
+   321→  "خلاصة": "Synthèse",
+   322→  "• مشتريات الشهر الحالي: ": "• Achats du mois en cours : ",
+   323→  "٪ مقارنة بالشهر الماضي: {0}": " % par rapport au mois dernier : {0}",
+   324→  "• المواد تحت الحد الأدنى: ": "• Articles sous le seuil minimal : ",
+   325→  " مادة تستوجب إعادة التموين.": " article(s) à réapprovisionner.",
+   326→  "• الميزانية: مستهلك ": "• Budget : ",
+   327→  " من أصل ": " consommés sur ",
+   328→  "تقرير آلي من StockPilot v2.0 — {0}": "Rapport automatique StockPilot v2.0 — {0}",
+   329→  "سري — للاستعمال الإداري": "Confidentiel — usage administratif",
+   330→
+   331→  // Audit
+   332→  "كل الإجراءات تُسجَّل تلقائياً: من فعل ماذا ومتى.": "Toutes les actions sont journalisées automatiquement : qui a fait quoi et quand.",
+   333→  "تفريغ السجل": "Vider le journal",
+   334→  "تفريغ سجل التدقيق؟": "Vider le journal d'audit ?",
+   335→  "سيتم حذف جميع السجلات نهائياً. هذا الإجراء لا يمكن التراجع عنه.": "Tous les journaux seront définitivement supprimés. Cette action est irréversible.",
+   336→  "تأكيد التفريغ": "Confirmer la suppression",
+   337→  "التاريخ والوقت": "Date et heure",
+   338→  "الإجراء": "Action",
+   339→  "الكيان": "Entité",
+   340→  "التفاصيل": "Détails",
+   341→  "السجل فارغ": "Journal vide",
+   342→  "تم تفريغ السجل 🗑️": "Journal vidé 🗑️",
+   343→
+   344→  // Assistant
+   345→  "يجيب فوراً من قاعدة بيانات المخزون الحقيقية": "Il répond instantanément à partir de la base de données réelle du stock",
+   346→  "سؤالك للمساعد": "Votre question à l'assistant",
+   347→  "اكتب سؤالك هنا… مثال: كم متوفر من الجافيل؟": "Écrivez votre question ici… ex. : Combien reste-t-il de stylos ?",
+   348→  "عذراً، حدث خطأ في المعالجة. حاول مجدداً.": "Désolé, une erreur est survenue. Veuillez réessayer.",
+   349→
+   350→  // Users
+   351→  "المستخدمون والصلاحيات": "Utilisateurs et rôles",
+   352→  "إدارة حسابات العاملين وأدوارهم في النظام.": "Gestion des comptes du personnel et de leurs rôles dans le système.",
+   353→  "مستخدم جديد": "Nouvel utilisateur",
+   354→  "الدور": "Rôle",
+   355→  "تاريخ الإضافة": "Date d'ajout",
+   356→  "نشط": "Actif",
+   357→  "الاسم الكامل *": "Nom complet *",
+   358→  "حساب نشط": "Compte actif",
+   359→  "حذف المستخدم؟": "Supprimer l'utilisateur ?",
+   360→  "سيتم حذف حساب «{0}» نهائياً.": "Le compte « {0} » sera définitivement supprimé.",
+   361→  "الاسم مطلوب": "Le nom est requis",
+   362→  "تمت إضافة المستخدم ✅": "Utilisateur ajouté ✅",
+   363→  "تفعيل {0}": "Activer {0}",
+   364→
+   365→  // Install guide
+   366→  "تثبيت تطبيق StockPilot": "Installer l'application StockPilot",
+   367→  "يعمل كتطبيق مستقل على الهاتف والحاسوب — دون متجر التطبيقات.": "Fonctionne comme une application autonome sur mobile et ordinateur — sans store.",
+   368→  "التطبيق مثبَّت بالفعل على هذا الجهاز ✅ — يمكنك استعماله من الشاشة الرئيسية كسائر التطبيقات.": "L'application est déjà installée sur cet appareil ✅ — utilisez-la depuis votre écran d'accueil comme les autres applications.",
+   369→  "تم قبول التثبيت! أكمل التثبيت من نافذة النظام إن ظهرت، ثم ابحث عن أيقونة StockPilot في شاشتك الرئيسية.": "Installation acceptée ! Complétez-la dans la fenêtre système si elle apparaît, puis cherchez l'icône StockPilot sur votre écran d'accueil.",
+   370→  "أُلغيت نافذة التثبيت. يمكنك المحاولة مجدداً في أي وقت من هذا الزر أو من قائمة المتصفح.": "La fenêtre d'installation a été annulée. Vous pouvez réessayer à tout moment via ce bouton ou le menu du navigateur.",
+   371→  "تثبيت StockPilot على هذا الجهاز": "Installer StockPilot sur cet appareil",
+   372→  "أيقونة StockPilot": "Icône StockPilot",
+   373→  "هواتف Android": "Téléphones Android",
+   374→  "افتح الرابط في كروم": "Ouvrez le lien dans Chrome",
+   375→  "تظهر أيقونة": "L'icône",
+   376→  "أو زر «تثبيت التطبيق» أعلى الصفحة.": "ou le bouton « Installer l'application » en haut de la page.",
+   377→  "أيقونة": "L'icône",
+   378→  "أسفل الشاشة (أو أعلاها على iPad).": "en bas de l'écran (ou en haut sur iPad).",
+   379→  "مرّر للأسفل واختر": "Faites défiler et choisissez",
+   380→  "«إضافة إلى الشاشة الرئيسية» ثم «إضافة».": "« Ajouter à l'écran d'accueil » puis « Ajouter ».",
+   381→  "يظهر أيقونة تثبيت": "Une icône d'installation",
+   382→  "داخل شريط العنوان على اليمين.": "apparaît dans la barre d'adresse, à droite.",
+   383→  "تظهر أيقونة {0} أو زر «تثبيت التطبيق» أعلى الصفحة.": "L'icône {0} ou le bouton « Installer l'application » apparaît en haut de la page.",
+   384→  "اضغط «تثبيت»": "Appuyez sur « Installer »",
+   385→  "إما من الزر الأخضر أعلى الصفحة، أو من قائمة ⋮ ثم «تثبيت التطبيق / إضافة إلى الشاشة الرئيسية».": "Soit via le bouton vert en haut de page, soit via le menu ⋮ puis « Installer l'application / Ajouter à l'écran d'accueil ».",
+   386→  "تظهر الأيقونة": "L'icône apparaît",
+   387→  "تظهر أيقونة StockPilot الخضراء في الشاشة الرئيسية مثل باقي التطبيقات، وتفتح بنافذة مستقلة ودون شريط المتصفح.": "L'icône verte de StockPilot apparaît sur l'écran d'accueil comme les autres applications, et s'ouvre dans sa propre fenêtre sans barre de navigateur.",
+   388→  "افتح الرابط في Safari": "Ouvrez le lien dans Safari",
+   389→  "مهم: يجب استعمال متصفح Safari لهذه الخطوة.": "Important : Safari est obligatoire pour cette étape.",
+   390→  "اضغط زر المشاركة": "Appuyez sur le bouton Partager",
+   391→  "الحاسوب (Windows / Mac / Linux)": "Ordinateur (Windows / Mac / Linux)",
+   392→  "افتح الرابط في كروم أو إيدج": "Ouvrez le lien dans Chrome ou Edge",
+   393→  "يظهر أيقونة تثبيت {0} داخل شريط العنوان على اليمين.": "Une icône d'installation {0} apparaît dans la barre d'adresse, à droite.",
+   394→  "اضغط أيقونة التثبيت": "Cliquez sur l'icône d'installation",
+   395→  "ثم أكّد بـ«تثبيت» — أو من قائمة المتصفح ⋮ ثم «تثبيت StockPilot».": "Puis confirmez avec « Installer » — ou via le menu ⋮ puis « Installer StockPilot ».",
+   396→  "تطبيق مستقل": "Application autonome",
+   397→  "يظهر StockPilot في قائمة ابدأ / Launchpad ويفتح بنافذته الخاصة مع أيقونته في شريط المهام.": "StockPilot apparaît dans le menu Démarrer / Launchpad et s'ouvre dans sa propre fenêtre avec son icône dans la barre des tâches.",
+   398→  "ماذا يعني تثبيت التطبيق؟": "Que signifie installer l'application ?",
+   399→  "وصول فوري بأيقونة واحدة من الشاشة الرئيسية أو سطح المكتب — دون كتابة الرابط كل مرة.": "Accès immédiat en une icône depuis l'écran d'accueil ou le bureau — sans retaper l'URL.",
+   400→  "نافذة مستقلة دون شريط عنوان، بواجهة مكيفة مع شاشة الهاتف.": "Fenêtre indépendante sans barre d'adresse, avec une interface adaptée aux mobiles.",
+   401→  "العمل دون اتصال (وضع محدود): تُعرض آخر الصفحات المخزنة عند انقطاع الشبكة.": "Fonctionne hors ligne (mode limité) : les dernières pages mises en cache s'affichent en cas de coupure réseau.",
+   402→  "اختصارات سريعة بالضغط المطوّل على الأيقونة: النواقص، المساعد الذكي، طلب جديد.": "Raccourcis par appui long sur l'icône : ruptures, assistant intelligent, nouvelle demande.",
+   403→  "الجهاز الحالي: {0}": "Appareil actuel : {0}",
+   404→  "هاتف Android": "téléphone Android",
+   405→  "حاسوب": "ordinateur",
+   406→  "غير محدد": "inconnu",
+   407→  "التثبيت المباشر متاح ✅": "Installation directe disponible ✅",
+   408→  "اتبع الخطوات اليدوية أعلاه": "Suivez les étapes manuelles ci-dessus",
+   409→  "خطوات تثبيت StockPilot على الهاتف والحاسوب": "Étapes pour installer StockPilot sur mobile et ordinateur",
+   410→
+   411→  // Install guide — preview-frame & manual-fallback guidance
+   412→  "أنت تستعرض التطبيق داخل إطار معاينة مدمج": "Vous consultez l'application dans un cadre d'aperçu intégré",
+   413→  "التثبيت لا يعمل داخل الإطار — هذا قيد في المتصفحات نفسها. افتح التطبيق في تبويب مستقل أولاً (زر «فتح في تبويب جديد» أدناه)، ثم من هذا التبويب الجديد طبّق خطوات التثبيت.": "L'installation ne fonctionne pas dans le cadre — c'est une limitation des navigateurs eux-mêmes. Ouvrez d'abord l'application dans un onglet indépendant (bouton « Ouvrir dans un nouvel onglet » ci-dessous), puis appliquez les étapes d'installation depuis ce nouvel onglet.",
+   414→  "فتح في تبويب جديد": "Ouvrir dans un nouvel onglet",
+   415→  "لم يتفاعل المتصفح مع زر التثبيت المباشر": "Le navigateur n'a pas réagi au bouton d'installation directe",
+   416→  "التثبيت يبقى ممكناً يدوياً ببضع نقرات فقط: اتبع خطوات متصفحك أدناه (كروم/إيدج على الحاسوب، أو Safari على iPhone/Mac).": "L'installation reste possible manuellement en quelques clics : suivez les étapes de votre navigateur ci-dessous (Chrome/Edge sur ordinateur, ou Safari sur iPhone/Mac).",
+   417→  "سيُفتح مربع حوار التثبيت الرسمي للمتصفح.": "La boîte de dialogue d'installation officielle du navigateur s'ouvrira.",
+   418→  "ملاحظة: أنت داخل إطار معاينة — افتح التطبيق في تبويب مستقل أولاً (صندوق أصفر أعلاه).": "Remarque : vous êtes dans un cadre d'aperçu — ouvrez d'abord l'application dans un onglet indépendant (encadré jaune ci-dessus).",
+   419→  "إن لم يظهر مربع حوار التثبيت بعد الضغط، استعمل الخطوات اليدوية حسب متصفحك أدناه.": "Si aucune boîte de dialogue d'installation n'apparaît après le clic, utilisez les étapes manuelles de votre navigateur ci-dessous.",
+   420→  "مهم: في تبويب مستقل — وليس داخل إطار معاينة مدمج.": "Important : dans un onglet indépendant — pas dans un cadre d'aperçu intégré.",
+   421→  "تظهر في شريط العنوان — أو من القائمة ⋮ ثم «تثبيت StockPilot» (كروم) أو «تطبيقات ← تثبيت هذا الموقع كتطبيق» (إيدج).": "apparaît dans la barre d'adresse — ou via le menu ⋮ puis « Installer StockPilot » (Chrome) ou « Applications → Installer ce site comme application » (Edge).",
+   422→  "أكّد بـ«تثبيت»": "Confirmez avec « Installer »",
+   423→  "Safari على Mac: بدل الخطوات أعلاه استعمل قائمة «ملف ← إضافة إلى Dock». أما فايرفوكس فلا يدعم تثبيت التطبيقات — استعمل كروم أو إيدج.": "Safari sur Mac : au lieu des étapes ci-dessus, utilisez le menu « Fichier → Ajouter au Dock ». Firefox ne prend pas en charge l'installation d'applications — utilisez Chrome ou Edge.",
+   424→  "لم تظهر أيقونة التثبيت في شريط العنوان؟ — تحقق من التالي": "L'icône d'installation n'apparaît pas dans la barre d'adresse ? — Vérifiez ceci",
+   425→  "افتح الرابط في تبويب مستقل بالمتصفح نفسه — التثبيت مستحيل داخل إطار معاينة مدمج (مثل لوحة المعاينة هنا).": "Ouvrez le lien dans un onglet indépendant du même navigateur — l'installation est impossible dans un cadre d'aperçu intégré (comme le panneau d'aperçu ici).",
+   426→  "استعمل كروم أو إيدج على الحاسوب — هما المتصفحان المدعومان للتثبيت على Windows / Mac / Linux.": "Utilisez Chrome ou Edge sur ordinateur — ce sont les navigateurs qui prennent en charge l'installation sur Windows / Mac / Linux.",
+   427→  "تأكد أن الرابط يبدأ بـ https 🔒 وأن اتصالك بالشبكة يعمل.": "Vérifiez que le lien commence par https 🔒 et que votre connexion réseau fonctionne.",
+   428→  "أعد تحميل الصفحة (F5) وانتظر بضع ثوانٍ حتى يجهز المتصفح، ثم ابحث عن الأيقونة في شريط العنوان من جديد.": "Rechargez la page (F5), attendez quelques secondes que le navigateur soit prêt, puis cherchez à nouveau l'icône dans la barre d'adresse.",
+   429→  "إن كنت مثبّتاً التطبيق سابقاً على هذا الحاسوب فسيفتح مباشرة من قائمة ابدأ / Launchpad دون إعادة تثبيت.": "Si vous avez déjà installé l'application sur cet ordinateur, elle s'ouvre directement depuis le menu Démarrer / Launchpad sans réinstallation.",
+   430→  "أنت داخل إطار معاينة — افتح التطبيق في تبويب مستقل أولاً ⚠️": "Vous êtes dans un cadre d'aperçu — ouvrez d'abord l'application dans un onglet indépendant ⚠️",
+   431→
+   432→  // Downloads & branding (GOUGLOU LAHCEN)
+   433→  "تحميل Excel": "Télécharger Excel",
+   434→  "ملف Excel منسّق بألوان وقيود جاهز للطباعة": "Fichier Excel mis en forme (couleurs et filtres) prêt à imprimer",
+   435→  "تقرير PDF رسمي بترويسة وتوقيعات": "Rapport PDF officiel avec en-tête et signatures",
+   436→  "إعداد: GOUGLOU LAHCEN": "Préparé par GOUGLOU LAHCEN",
+   437→  "Excel المواد": "Excel articles",
+   438→  "أيقونة StockPilot — GOUGLOU LAHCEN": "Icône StockPilot — GOUGLOU LAHCEN",
+   439→  "تنسيق موحّد لكل الملفات: ترويسة خضراء باسم المؤسسة، صف إعداد GOUGLOU LAHCEN، ألوان للحالات ومجاميع تلقائية.": "Format uniforme pour tous les fichiers : en-tête vert au nom de l'établissement, ligne « Préparé par GOUGLOU LAHCEN », couleurs pour les statuts et totaux automatiques.",
+   440→
+   441→  // Status labels (via tv())
+   442→  "معلق": "En attente",
+   443→  "موافق عليه": "Approuvée",
+   444→  "مسلَّم": "Livrée",
+   445→  "مرفوض": "Refusée",
+   446→  "مسودة": "Brouillon",
+   447→  "مُرسَل": "Envoyé",
+   448→  "مُستلَم": "Reçu",
+   449→  "ملغى": "Annulé",
+   450→  "مدير النظام": "Administrateur",
+   451→  "أمين مخزن": "Magasinier",
+   452→  "مستعرض": "Lecteur",
+   453→
+   454→  // Periodic reports (daily / monthly / yearly)
+   455→  "تقارير يومية وشهرية وسنوية بالألوان — تصدير واستيراد بمعايير جودة عالية.": "Rapports quotidiens, mensuels et annuels en couleurs — export et import de qualité professionnelle.",
+   456→  "استيراد Excel": "Importer Excel",
+   457→  "التقرير اليومي": "Rapport quotidien",
+   458→  "حركة اليوم: دخول، إخراج وطلبات": "Mouvements du jour : entrées, sorties et demandes",
+   459→  "اختر التاريخ": "Choisir la date",
+   460→  "التقرير الشهري": "Rapport mensuel",
+   461→  "حصيلة الشهر: حركة، مشتريات وميزانية": "Bilan du mois : mouvements, achats et budget",
+   462→  "اختر الشهر": "Choisir le mois",
+   463→  "التقرير السنوي": "Rapport annuel",
+   464→  "السنة كاملة شهراً بشهر": "Toute l'année, mois par mois",
+   465→  "اختر السنة": "Choisir l'année",
+   466→  "استيراد البيانات من Excel": "Importer des données depuis Excel",
+   467→  "استورد أو حدّث المواد دفعة واحدة — قالب جاهز بالألوان متوفر للتحميل.": "Importez ou mettez à jour les articles en lot — un modèle coloré prêt à l'emploi est téléchargeable.",
+   468→  "قالب الاستيراد": "Modèle d'import",
+   469→  "استيراد": "Importer",
+   470→
+   471→  // Import dialog
+   472→  "استيراد المواد من Excel": "Importer les articles depuis Excel",
+   473→  "استورد أو حدّث المواد دفعة واحدة من ملف Excel — المواد الموجودة تُحدَّث والجديدة تُضاف تلقائياً.": "Importez ou mettez à jour les articles en une fois depuis un fichier Excel — les articles existants sont mis à jour, les nouveaux ajoutés automatiquement.",
+   474→  "تحميل قالب الاستيراد": "Télécharger le modèle d'import",
+   475→  "اختر ملف Excel (.xlsx)": "Choisir un fichier Excel (.xlsx)",
+   476→  "جارٍ الاستيراد…": "Import en cours…",
+   477→  "الأعمدة: الرمز، الاسم، الفئة، الوحدة، الكمية، الحد الأدنى، الثمن، الموقع، المورد": "Colonnes : Code, Désignation, Catégorie, Unité, Quantité, Seuil min., Prix, Emplacement, Fournisseur",
+   478→  "ملف": "Fichier",
+   479→  "أُنشئت": "Créés",
+   480→  "حُدّثت": "Mis à jour",
+   481→  "تم تجاهلها": "Ignorés",
+   482→  "أسطر بها مشاكل:": "Lignes problématiques :",
+   483→  "سطر {0}": "Ligne {0}",
+   484→  "سُجّلت العملية في سجل التدقيق": "Opération enregistrée dans le journal d'audit",
+   485→  "تم الاستيراد بنجاح ✅": "Import réussi ✅",
+   486→  "أُنشئت {0} وحُدّثت {1}": "{0} créé(s) et {1} mis à jour",
+   487→  "حدث خطأ غير متوقع": "Erreur inattendue",
+   488→};
+   489→
+   490→/* Vocabulary maps for data values stored in the DB (Arabic) */
+   491→const VOCAB_FR: Record<string, string> = {
+   492→  // Categories
+   493→  "قرطاسية": "Papeterie",
+   494→  "مطبخ": "Cuisine",
+   495→  "رياضة": "Sport",
+   496→  "تنظيف": "Nettoyage",
+   497→  "إعلاميات": "Informatique",
+   498→  "مواد تربوية": "Matériel pédagogique",
+   499→  "هوية مؤسساتية": "Identité visuelle",
+   500→  "مكتبية": "Bureau",
+   501→  // Units
+   502→  "قطعة": "pièce",
+   503→  "علبة": "boîte",
+   504→  "رزمة": "rame",
+   505→  "قنينة": "bouteille",
+   506→  "كيلوغرام": "kg",
+   507→  "لفة": "rouleau",
+   508→  "صندوق": "carton",
+   509→  "متر": "mètre",
+   510→  // Departments
+   511→  "التمهيدي": "Préscolaire",
+   512→  "الابتدائي": "Primaire",
+   513→  "الثانوي": "Secondaire",
+   514→  "الإدارة": "Administration",
+   515→  "اللوجستيك": "Logistique",
+   516→  "الموارد البشرية": "Ressources humaines",
+   517→  "مخزن المطعم": "Magasin cantine",
+   518→  "الرياضة": "Sport",
+   519→  // Order status
+   520→  "معلق": "En attente",
+   521→  "موافق عليه": "Approuvée",
+   522→  "مسلَّم": "Livrée",
+   523→  "مرفوض": "Refusée",
+   524→  // PO status
+   525→  "مسودة": "Brouillon",
+   526→  "مُرسَل": "Envoyé",
+   527→  "مُستلَم": "Reçu",
+   528→  "ملغى": "Annulé",
+   529→  // Priority
+   530→  "عاجل": "Urgent",
+   531→  "عادية": "Normale",
+   532→  "منخفضة": "Basse",
+   533→  // Roles
+   534→  "مدير النظام": "Administrateur",
+   535→  "أمين مخزن": "Magasinier",
+   536→  "مستعرض": "Lecteur",
+   537→  // Audit actions
+   538→  "إنشاء": "Création",
+   539→  "تعديل": "Modification",
+   540→  "تحديث": "Mise à jour",
+   541→  "حذف": "Suppression",
+   542→  "إدخال": "Entrée",
+   543→  "إخراج": "Sortie",
+   544→  "تسجيل دخول": "Connexion",
+   545→  // Entities
+   546→  "مادة": "Article",
+   547→  "طلب": "Demande",
+   548→  "أمر شراء": "Bon de commande",
+   549→  "حركة مخزون": "Mouvement de stock",
+   550→  "مورد": "Fournisseur",
+   551→  "ميزانية": "Budget",
+   552→  "النظام": "Système",
+   553→};
+   554→
+   555→export const ASSISTANT_QUICK: Record<Lang, string[]> = {
+   556→  ar: [
+   557→    "ما هي النواقص؟",
+   558→    "كم متوفر من ورق A4؟",
+   559→    "ما هي قيمة المخزون؟",
+   560→    "كم نسبة استهلاك الميزانية؟",
+   561→    "ما هي مشتريات هذا الشهر؟",
+   562→    "من هم الموردون؟",
+   563→  ],
+   564→  fr: [
+   565→    "Quelles sont les ruptures ?",
+   566→    "Combien de papier A4 disponible ?",
+   567→    "Quelle est la valeur du stock ?",
+   568→    "Quel est le taux de consommation du budget ?",
+   569→    "Quels sont les achats de ce mois ?",
+   570→    "Qui sont les fournisseurs ?",
+   571→  ],
+   572→};
+   573→
+   574→export const ASSISTANT_WELCOME: Record<Lang, string> = {
+   575→  ar: "مرحباً بك 👋 أنا **المساعد الذكي** لتدبير مخزون المركب التربوي الأمين.\nاسألني عن النواقص، الكميات، الميزانية، المشتريات أو الموردين — بالدارجة أو الفصحى.",
+   576→  fr: "Bienvenue 👋 Je suis l'**Assistant intelligent** de gestion des stocks du Complexe Éducatif Al Amine.\nInterrogez-moi sur les ruptures, les quantités, le budget, les achats ou les fournisseurs.",
+   577→};
+   578→
+   579→type Vars = (string | number)[];
+   580→
+   581→function interp(s: string, vars?: Vars): string {
+   582→  if (!vars || vars.length === 0) return s;
+   583→  return s.replace(/\{(\d+)\}/g, (_, i) => String(vars[Number(i)] ?? ""));
+   584→}
+   585→
+   586→type Fmt = {
+   587→  num: (n: number) => string;
+   588→  mad: (n: number, dec?: number) => string;
+   589→  pct: (n: number, dec?: number) => string;
+   590→  date: (d: string | Date) => string;
+   591→  dateTime: (d: string | Date) => string;
+   592→  longDate: (d: string | Date) => string;
+   593→  monthYear: (d: string | Date) => string;
+   594→  dur: (ms: number, withSeconds?: boolean) => string;
+   595→};
+   596→
+   597→type LangCtx = {
+   598→  lang: Lang;
+   599→  dir: "rtl" | "ltr";
+   600→  setLang: (l: Lang) => void;
+   601→  t: (ar: string, vars?: Vars) => string;
+   602→  tv: (value: string) => string;
+   603→  fmt: Fmt;
+   604→};
+   605→
+   606→const Ctx = createContext<LangCtx>({
+   607→  lang: "ar",
+   608→  dir: "rtl",
+   609→  setLang: () => {},
+   610→  t: (ar) => ar,
+   611→  tv: (v) => v,
+   612→  fmt: makeFmt("ar"),
+   613→});
+   614→
+   615→function makeFmt(lang: Lang): Fmt {
+   616→  const loc = lang === "fr" ? "fr-FR" : "ar-MA";
+   617→  const money = lang === "fr" ? "DH" : "درهم";
+   618→  const pctSign = lang === "fr" ? " %" : "٪";
+   619→  const dayUnit = lang === "fr" ? "j" : "ي";
+   620→  const p2 = (n: number) => String(n).padStart(2, "0");
+   621→  return {
+   622→    num: (n) => n.toLocaleString(loc),
+   623→    mad: (n, dec = 2) => `${n.toLocaleString(loc, { minimumFractionDigits: dec, maximumFractionDigits: dec })} ${money}`,
+   624→    pct: (n, dec = 1) => `${n.toLocaleString(loc, { minimumFractionDigits: dec, maximumFractionDigits: dec })}${pctSign}`,
+   625→    date: (d) => new Date(d).toLocaleDateString(loc, { day: "2-digit", month: "2-digit", year: "numeric" }),
+   626→    dateTime: (d) => new Date(d).toLocaleString(loc, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }),
+   627→    longDate: (d) => new Date(d).toLocaleDateString(loc, { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
+   628→    monthYear: (d) => new Date(d).toLocaleDateString(loc, { month: "long", year: "numeric" }),
+   629→    // Duration counter: «2ي 04:30:15» (ar) / «2j 04:30:15» (fr)
+   630→    dur: (ms, withSeconds = false) => {
+   631→      const total = Math.max(0, Math.floor(ms / 1000));
+   632→      const d = Math.floor(total / 86400), h = Math.floor((total % 86400) / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+   633→      return `${d > 0 ? `${d}${dayUnit} ` : ""}${p2(h)}:${p2(m)}${withSeconds ? `:${p2(s)}` : ""}`;
+   634→    },
+   635→  };
+   636→}
+   637→
+   638→const STORAGE_KEY = "stockpilot-lang";
+   639→
+   640→export function LangProvider({ children }: { children: React.ReactNode }) {
+   641→  const [lang, setLangState] = useState<Lang>("ar");
+   642→
+   643→  // Restore the saved choice after mount (keeps SSR/hydration deterministic).
+   644→  useEffect(() => {
+   645→    try {
+   646→      const saved = localStorage.getItem(STORAGE_KEY);
+   647→      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time localStorage -> state bootstrap after hydration
+   648→      if (saved === "fr" || saved === "ar") setLangState(saved);
+   649→    } catch {}
+   650→  }, []);
+   651→
+   652→  // Apply language to the document and persist it.
+   653→  useEffect(() => {
+   654→    document.documentElement.lang = lang;
+   655→    document.documentElement.dir = lang === "fr" ? "ltr" : "rtl";
+   656→    try {
+   657→      localStorage.setItem(STORAGE_KEY, lang);
+   658→    } catch {}
+   659→  }, [lang]);
+   660→
+   661→  const value = useMemo<LangCtx>(() => {
+   662→    const fmt = makeFmt(lang);
+   663→    return {
+   664→      lang,
+   665→      dir: lang === "fr" ? "ltr" : "rtl",
+   666→      setLang: setLangState,
+   667→      t: (ar, vars) => interp(lang === "fr" ? (FR[ar] ?? ar) : ar, vars),
+   668→      tv: (v) => (lang === "fr" ? (VOCAB_FR[v] ?? v) : v),
+   669→      fmt,
+   670→    };
+   671→  }, [lang]);
+   672→
+   673→  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+   674→}
+   675→
+   676→export function useLang() {
+   677→  return useContext(Ctx);
+   678→}
+   679→

@@ -1,0 +1,162 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Supplier {
+  id            String          @id @default(cuid())
+  name          String
+  contactPerson String?
+  phone         String?
+  email         String?
+  city          String?
+  notes         String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  materials     Material[]
+  purchaseOrders PurchaseOrder[]
+}
+
+model Material {
+  id         String     @id @default(cuid())
+  code       String     @unique
+  name       String
+  category   String
+  unit       String
+  quantity   Int        @default(0)
+  minStock   Int        @default(0)
+  unitPrice  Float      @default(0)
+  location   String?
+  supplierId String?
+  supplier   Supplier?  @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  movements  Movement[]
+  orderItems OrderItem[]
+  poItems    POItem[]
+  image      MaterialImage?
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+}
+
+/** صورة المنتوج — جدول منفصل لتبقى استعلامات القوائم خفيفة */
+model MaterialImage {
+  id         String   @id @default(cuid())
+  materialId String   @unique
+  material   Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  data       Bytes
+  mime       String   @default("image/jpeg")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Order {
+  id         String      @id @default(cuid())
+  number     String      @unique
+  department String
+  requester  String
+  status     String      @default("PENDING") // PENDING | APPROVED | REJECTED | DELIVERED
+  priority   String      @default("NORMAL") // LOW | NORMAL | URGENT
+  notes      String?
+  date       DateTime    @default(now())
+  deliveredAt DateTime?
+  items      OrderItem[]
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+}
+
+model OrderItem {
+  id          String    @id @default(cuid())
+  orderId     String
+  order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  materialId  String
+  material    Material  @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  quantity    Int
+  deliveredAt DateTime?
+}
+
+model PurchaseOrder {
+  id           String    @id @default(cuid())
+  number       String    @unique
+  supplierId   String
+  supplier     Supplier  @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  status       String    @default("SENT") // DRAFT | SENT | RECEIVED | CANCELLED
+  orderDate    DateTime  @default(now())
+  expectedDate DateTime?
+  total        Float     @default(0)
+  notes        String?
+  items        POItem[]
+  invoice      POInvoice?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+/** فاتورة أمر الشراء — ملف PDF أو صورة، جدول منفصل لتبقى استعلامات القوائم خفيفة */
+model POInvoice {
+  id              String        @id @default(cuid())
+  purchaseOrderId String        @unique
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  fileName        String
+  mime            String        @default("application/pdf")
+  size            Int           @default(0)
+  data            Bytes
+  uploadedBy      String        @default("النظام")
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+model POItem {
+  id             String        @id @default(cuid())
+  purchaseOrderId String
+  purchaseOrder  PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  materialId     String
+  material       Material      @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  quantity       Int
+  unitPrice      Float
+}
+
+model Movement {
+  id         String   @id @default(cuid())
+  materialId String
+  material   Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  type       String // IN | OUT
+  quantity   Int
+  reason     String?
+  department String?
+  userName   String   @default("النظام")
+  date       DateTime @default(now())
+  createdAt  DateTime @default(now())
+}
+
+model BudgetLine {
+  id         String @id @default(cuid())
+  department String @unique
+  allocated  Float
+  consumed   Float  @default(0)
+  year       Int    @default(2026)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  action    String
+  entity    String
+  entityId  String?
+  details   String?
+  userName  String   @default("النظام")
+  createdAt DateTime @default(now())
+}
+
+model AppUser {
+  id         String   @id @default(cuid())
+  name       String
+  role       String   @default("VIEWER") // ADMIN | AGENT | VIEWER
+  department String?
+  phone      String?
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
